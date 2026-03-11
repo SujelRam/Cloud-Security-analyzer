@@ -1,0 +1,2 @@
+bucket_name,bucket_age_days,is_public,encrypted,logging_enabled,risk_score
+phase3-test-bucket-123,24,0,1,0,20

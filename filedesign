@@ -1,0 +1,348 @@
+================================================================================
+                        DIRECTORY STRUCTURE
+================================================================================
+
+cloud-security-analyzer/
+│
+├── cloudsec.py                    # Main CLI entry point
+├── requirements.txt               # Python dependencies
+├── README.md                      # Project documentation
+│
+├── config/
+│   └── clouds.json                # Cloud environment configuration
+│
+├── collector/                     # AWS data collection modules
+│   ├── s3_collector.py           # Collects S3 bucket metadata
+│   ├── iam_collector.py           # Collects IAM user/role/policy data
+│   ├── ec2_collector.py           # Collects EC2 instance data
+│   ├── sg_collector.py            # Collects Security Group rules
+│   └── cloudtrail_collector.py    # Collects CloudTrail events
+│
+├── processor/                     # Data preprocessing modules
+│   ├── s3_processor.py           # Processes S3 data into features
+│   ├── iam_processor.py           # Processes IAM data into features
+│   ├── ec2_processor.py           # Processes EC2 data into features
+│   ├── sg_processor.py            # Processes Security Group data
+│   └── cloudtrail_processor.py    # Processes CloudTrail events
+│
+├── detector/                      # Security detection modules
+│   ├── s3_detector.py             # Rule-based S3 security checks
+│   ├── s3_ml_detector.py           # ML-based S3 anomaly detection
+│   ├── iam_detector.py            # Rule-based IAM security checks
+│   ├── iam_ml_detector.py         # ML-based IAM anomaly detection
+│   ├── ec2_detector.py            # Rule-based EC2 security checks
+│   ├── sg_detector.py             # Rule-based Security Group checks
+│   └── cloudtrail_detector.py     # Rule-based CloudTrail analysis
+│
+├── compliance/                    # Compliance checking modules
+│   └── cis_checks.py              # CIS Benchmark compliance checks
+│
+├── data/                          # Raw collected data (JSON)
+│   ├── s3_data.json
+│   ├── iam_data.json
+│   ├── ec2_data.json
+│   ├── sg_data.json
+│   └── cloudtrail_data.json
+│
+├── processed/                     # Processed feature data (CSV)
+│   ├── s3_features.csv
+│   ├── iam_features.csv
+│   ├── ec2_features.csv
+│   ├── sg_features.csv
+│   └── cloudtrail_features.csv
+│
+├── alerts/                        # Generated security alerts
+│   ├── s3_alerts.csv
+│   ├── s3_ml_alerts.csv
+│   ├── iam_alerts.csv
+│   ├── iam_ml_alerts.csv
+│   ├── ec2_alerts.csv
+│   ├── sg_alerts.csv
+│   └── cloudtrail_alerts.csv
+│
+├── reports/                       # Final output reports
+│   ├── final_security_report.csv  # Consolidated security findings
+│   └── summary_report.txt         # Human-readable summary
+│
+├── dashboard/                     # Streamlit web dashboard
+│   ├── app.py                     # Main dashboard application
+│   └── config/
+│       └── clouds.json            # Dashboard-specific config
+│
+└── reporter/                      # Report generation modules
+    ├── final_report_generator.py  # Generates CSV report
+    └── summary_generator.py       # Generates text summary
+    
+
+================================================================================
+                        DATA FLOW
+================================================================================
+
+CLI/GUI Input
+    │
+    ▼
+┌─────────────────────┐
+│  Collector Modules  │  ──► data/*.json (Raw AWS Data)
+└─────────────────────┘
+    │
+    ▼
+┌─────────────────────┐
+│  Processor Modules  │  ──► processed/*.csv (Features)
+└─────────────────────┘
+    │
+    ▼
+┌─────────────────────┐
+│   Detector Modules  │  ──► alerts/*.csv (Findings)
+│  (Rule + ML Based)  │
+└─────────────────────┘
+    │
+    ▼
+┌─────────────────────┐
+│ Reporter Modules    │  ──► reports/ (Final Output)
+└─────────────────────┘
+    │
+    ▼
+Dashboard Visualization
+
+================================================================================
+                        INPUT DESIGN
+================================================================================
+
+--- CLI INPUT ---
+Command Format:
+    python cloudsec.py scan --services <service1> <service2> ...
+
+Arguments:
+    command         : "scan" - Action to perform
+    --services     : Optional list of services to analyze
+                     Options: iam, s3, ec2
+                     Default: iam s3 ec2
+
+Examples:
+    python cloudsec.py scan                           # Scan all services
+    python cloudsec.py scan --services s3            # Scan only S3
+    python cloudsec.py scan --services iam s3        # Scan IAM and S3
+
+--- DASHBOARD INPUT ---
+Cloud Configuration Form:
+    - Cloud Name        : Text input (string, required)
+    - Provider          : Dropdown selection (default: AWS)
+    - AWS Account ID    : Text input (string, optional)
+
+Service Selection:
+    - Multiselect dropdown with options:
+        * IAM
+        * S3
+        * EC2
+        * Network (Security Groups)
+        * CloudTrail
+        * Compliance
+
+--- CONFIGURATION FILES INPUT ---
+config/clouds.json
+{
+    "clouds": [
+        {
+            "name": "Production",
+            "provider": "AWS",
+            "account_id": "123456789012"
+        }
+    ]
+}
+
+--- AWS CREDENTIALS INPUT ---
+Method 1: Environment Variables
+    - AWS_ACCESS_KEY_ID
+    - AWS_SECRET_ACCESS_KEY
+    - AWS_SESSION_TOKEN (for temporary credentials)
+    - AWS_DEFAULT_REGION
+
+Method 2: AWS Credentials File
+    - Location: ~/.aws/credentials
+    - Format: INI with [profile_name] sections
+
+Method 3: AWS Config File
+    - Location: ~/.aws/config
+    - Format: INI with [profile_name] sections
+
+Method 4: IAM Role (EC2/ECS/Lambda)
+    - Automatically obtained from instance metadata
+
+--- CSV INPUT (For External Data) ---
+Optional external data can be provided in:
+    - cloud-security-analyzer/data/ directory
+    - Format: JSON files matching expected schema
+
+================================================================================
+                        OUTPUT DESIGN
+================================================================================
+
+--- COLLECTOR OUTPUT (Raw Data) ---
+Format: JSON
+Location: data/*.json
+
+Example - data/s3_data.json:
+[
+    {
+        "bucket_name": "example-bucket",
+        "created_on": "2024-01-15T10:30:00Z",
+        "public_access": true,
+        "encrypted": false,
+        "logging_enabled": false
+    }
+]
+
+Example - data/iam_data.json:
+[
+    {
+        "username": "admin_user",
+        "user_arn": "arn:aws:iam::123456789012:user/admin_user",
+        "password_last_used": "2024-01-10T08:00:00Z",
+        "attached_policies": ["AdministratorAccess"],
+        "groups": ["Admins"]
+    }
+]
+
+Example - data/ec2_data.json:
+[
+    {
+        "instance_id": "i-1234567890abcdef0",
+        "instance_type": "t3.medium",
+        "security_groups": ["sg-0123456789abcdef0"],
+        "iam_role": "web-server-role",
+        "vpc_id": "vpc-01234567",
+        "tags": {"Name": "WebServer"}
+    }
+]
+
+--- PROCESSOR OUTPUT (Features) ---
+Format: CSV
+Location: processed/*_features.csv
+
+Example - processed/s3_features.csv:
+bucket_name,public_access,encrypted,logging_enabled,risk_score
+example-bucket,1,0,0,85
+
+Example - processed/iam_features.csv:
+username,password_age_days,policies_count,groups_count,risk_score
+admin_user,30,5,2,90
+
+--- DETECTOR OUTPUT (Alerts) ---
+Format: CSV
+Location: alerts/*.csv
+
+Columns:
+    - timestamp      : DateTime of detection
+    - service        : Service name (IAM, S3, EC2, etc.)
+    - source         : Detection method (Rule/ML)
+    - rule           : Rule name or ML model
+    - severity       : HIGH, MEDIUM, LOW
+    - resource       : Affected resource identifier
+    - risk_score     : Numeric score (0-100)
+    - description    : Finding description
+
+Example - alerts/s3_alerts.csv:
+timestamp,service,source,rule,severity,resource,risk_score,description
+2024-01-15T10:30:00,S3,Rule,S3_PUBLIC_ACCESS,HIGH,example-bucket,95,Bucket is publicly accessible
+
+Example - alerts/iam_ml_alerts.csv:
+timestamp,service,source,rule,severity,resource,risk_score,description
+2024-01-15T10:30:00,IAM,ML,IAM_ANOMALY,MEDIUM,admin_user,65,Unusual API call pattern detected
+
+--- REPORTER OUTPUT ---
+Format 1: CSV (final_security_report.csv)
+Location: reports/final_security_report.csv
+
+Columns:
+    - timestamp, service, source, rule, severity, resource, 
+      risk_score, description
+
+Example:
+timestamp,service,source,rule,severity,resource,risk_score,description
+2024-01-15T10:30:00,S3,Rule,S3_PUBLIC_ACCESS,HIGH,example-bucket,95,Bucket is publicly accessible
+2024-01-15T10:30:00,IAM,Rule,IAM_UNUSED_CRED,HIGH,old_user,80,Credentials unused for 90+ days
+2024-01-15T10:30:00,EC2,Rule,EC2_OPEN_SSH,MEDIUM,web-server,55,SSH port open to internet
+
+Format 2: Text Summary (summary_report.txt)
+Location: reports/summary_report.txt
+
+Structure:
+================================================================================
+                    CLOUD SECURITY ANALYSIS SUMMARY
+================================================================================
+Scan Date: 2024-01-15
+Cloud: Production (AWS)
+
+--------------------------
+EXECUTIVE SUMMARY
+--------------------------
+Total Findings: 15
+- HIGH Severity: 5
+- MEDIUM Severity: 7
+- LOW Severity: 3
+
+Risk Score: 72/100 (HIGH RISK)
+
+--------------------------
+FINDINGS BY SERVICE
+--------------------------
+IAM: 5 findings
+  - HIGH: 3 | MEDIUM: 1 | LOW: 1
+
+S3: 4 findings
+  - HIGH: 2 | MEDIUM: 2 | LOW: 0
+
+EC2: 6 findings
+  - HIGH: 0 | MEDIUM: 4 | LOW: 2
+
+--------------------------
+RECOMMENDATIONS
+--------------------------
+1. Enable encryption on all S3 buckets
+2. Remove unused IAM credentials
+3. Restrict Security Group inbound rules
+
+================================================================================
+
+--- DASHBOARD OUTPUT ---
+Interactive Streamlit Dashboard with:
+
+1. Configuration Panel
+   - Cloud environment selector
+   - Add cloud form
+
+2. Control Panel
+   - Service multiselect
+   - Run scan button
+   - Progress indicators
+
+3. Results Section
+   - Security alerts table (filterable)
+   - Severity summary cards
+   - Risk analytics charts:
+     * Alert severity distribution (bar chart)
+     * Risk score distribution (bar chart)
+     * Service-wise contribution (pie chart)
+
+4. Footer
+   - Project attribution
+   - Version info
+
+--- EXIT CODES ---
+0   : Successful execution
+1   : Error occurred (missing dependencies, invalid input, etc.)
+
+--- LOG OUTPUT ---
+Console output during execution:
+    🔍 Starting Cloud Security Scan...
+    📦 Collecting S3 data...
+    ⚙️ Processing S3 features...
+    🚨 Running S3 security detection...
+    ✅ S3 scan completed.
+    📦 Collecting IAM data...
+    ...
+    📄 Reports generated in /reports folder
+    ✅ Security scan completed.
+
+
+

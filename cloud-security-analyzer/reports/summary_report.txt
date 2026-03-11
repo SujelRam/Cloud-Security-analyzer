@@ -1,0 +1,11 @@
+CLOUD SECURITY ANALYSIS SUMMARY
+===============================
+
+HIGH RISK ALERTS   : 0
+MEDIUM RISK ALERTS : 2
+LOW RISK ALERTS    : 4
+
+Recommendation:
+- Review HIGH risk alerts immediately
+- Apply least privilege principle
+- Monitor anomalies continuously

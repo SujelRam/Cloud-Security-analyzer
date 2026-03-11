@@ -1,0 +1,26 @@
+[
+    {
+        "username": "Cloud-Project",
+        "created_on": "2026-02-14T07:48:38+00:00",
+        "num_policies": 1,
+        "policies": [
+            "ReadOnlyAccess"
+        ],
+        "inactive": true,
+        "access_key_ages": []
+    },
+    {
+        "username": "cloud-security-analyzer",
+        "created_on": "2026-02-14T07:02:43+00:00",
+        "num_policies": 2,
+        "policies": [
+            "ReadOnlyAccess",
+            "IAMUserChangePassword"
+        ],
+        "inactive": true,
+        "access_key_ages": [
+            24,
+            9
+        ]
+    }
+]

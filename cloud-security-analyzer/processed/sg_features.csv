@@ -1,0 +1,2 @@
+sg_id,sg_name,open_ssh,open_rdp,open_all_ports,risk_score
+sg-0a6f1ac9502d3cd0c,default,0,0,0,10

@@ -1,0 +1,344 @@
+================================================================================
+                    DATA FLOW DIAGRAM (DFD)
+                    Cloud Security Analyzer
+================================================================================
+
+This document contains Level 0 and Level 1 Data Flow Diagrams for the 
+Intelligent Cloud Infrastructure Security Analyzer project.
+
+================================================================================
+                        LEVEL 0 DFD (Context Diagram)
+================================================================================
+
+                                    ┌─────────────────────┐
+                                    │                     │
+                                    │  CLOUD SECURITY    │
+                                    │    ANALYZER        │
+                                    │                     │
+                                    │  ┌───────────────┐  │
+                                    │  │               │  │
+                                    │  │   SYSTEM      │  │
+                                    │  │               │  │
+                                    │  └───────────────┘  │
+                                    │                     │
+                                    └──────────┬──────────┘
+                                               │
+           ┌────────────────────────────────────┼────────────────────────────────────┐
+           │                                    │                                    │
+           ▼                                    ▼                                    ▼
+   ┌───────────────┐                   ┌───────────────┐                   ┌───────────────┐
+   │               │                   │               │                   │               │
+   │     AWS      │                   │    USER       │                   │   EXTERNAL   │
+   │   CLOUD      │                   │   (Admin)     │                   │   SYSTEMS    │
+   │  (Source)    │                   │  (Consumer)   │                   │  (Output)    │
+   │               │                   │               │                   │               │
+   └───────┬───────┘                   └───────┬───────┘                   └───────┬───────┘
+           │                                    │                                    │
+           │ 1. Cloud Resources                 │ 2. Commands &                     │ 4. Reports
+           │    (S3, IAM, EC2,                 │    Configurations                  │    & Alerts
+           │    SG, CloudTrail)                │                                    │
+           │                                    │                                    │
+           └────────────────────────────────────┴────────────────────────────────────┘
+
+
+================================================================================
+                        LEVEL 0 PROCESS DESCRIPTIONS
+================================================================================
+
+┌─────────────────────────────────────────────────────────────────────────────┐
+│ PROCESS 0: CLOUD SECURITY ANALYZER SYSTEM                                    │
+├─────────────────────────────────────────────────────────────────────────────┤
+│ Description: Main system that collects cloud infrastructure data,          │
+│ performs security analysis using rule-based and ML-based detection,        │
+│ generates alerts and reports.                                                │
+│                                                                             │
+│ INPUTS:                                                                     │
+│   - Cloud Resources from AWS (S3 buckets, IAM users, EC2 instances,        │
+│     Security Groups, CloudTrail events)                                     │
+│   - Commands from User (scan requests, configurations)                     │
+│                                                                             │
+│ OUTPUTS:                                                                    │
+│   - Security Alerts & Findings                                              │
+│   - Final Reports (CSV, Text)                                              │
+│   - Dashboard visualizations                                               │
+│   - Compliance Check Results                                               │
+└─────────────────────────────────────────────────────────────────────────────┘
+
+
+================================================================================
+                        LEVEL 1 DFD
+================================================================================
+
+                                    ┌─────────────────────────────────────────────┐
+                                    │                                             │
+                                    │         1. USER INTERFACE                   │
+                                    │    (CLI / Streamlit Dashboard)              │
+                                    │                                             │
+                                    └──────────────────┬──────────────────────────┘
+                                                       │
+                                                       │ 1.1 Commands
+                                                       │ 1.2 Config
+                                                       │
+                                    ┌──────────────────▼──────────────────────────┐
+                                    │                                             │
+                                    │         2. ORCHESTRATION                    │
+                                    │    (cloudsec.py / app.py)                   │
+                                    │                                             │
+                                    └──────────────────┬──────────────────────────┘
+                                                       │
+                          ┌────────────────────────────┼────────────────────────────┐
+                          │                            │                            │
+                          ▼                            ▼                            ▼
+          ┌───────────────┴───────┐   ┌───────────────┴───────┐   ┌───────────────┴───────┐
+          │                       │   │                       │   │                       │
+          │   3. COLLECTION       │   │   4. PROCESSING       │   │   5. DETECTION        │
+          │   (Collectors)        │   │   (Processors)        │   │   (Detectors)          │
+          │                       │   │                       │   │                       │
+          └───────────┬───────────┘   └───────────┬───────────┘   └───────────┬───────────┘
+                      │                           │                           │
+                      │ 3.1 S3 Data               │ 4.1 S3 Features           │ 5.1 S3 Alerts
+                      │ 3.2 IAM Data             │ 4.2 IAM Features         │ 5.2 IAM Alerts
+                      │ 3.3 EC2 Data             │ 4.3 EC2 Features         │ 5.3 EC2 Alerts
+                      │ 3.4 SG Data              │ 4.4 SG Features          │ 5.4 SG Alerts
+                      │ 3.5 CloudTrail Data      │ 4.5 CloudTrail Features │ 5.5 CloudTrail Alerts
+                      │                           │                           │ 5.6 ML Alerts
+                      │                           │                           │
+                      ▼                           ▼                           ▼
+          ┌───────────────────┐   ┌───────────────────┐   ┌───────────────────┐
+          │   AWS CLOUD       │   │   PROCESSED DATA  │   │   ALERTS          │
+          │   (Raw Data)      │   │   (Features CSV)  │   │   (Findings)      │
+          │                   │   │                   │   │                   │
+          └───────────────────┘   └───────────────────┘   └─────────┬─────────┘
+                                                                      │
+                                              ┌───────────────────────┼───────────────────────┐
+                                              │                       │                       │
+                                              ▼                       ▼                       ▼
+                              ┌───────────────┴───────┐   ┌───────────────┴───────┐   ┌───────────────┴───────┐
+                              │                       │   │                       │   │                       │
+                              │   6. REPORTING       │   │   7. COMPLIANCE       │   │   8. STORAGE          │
+                              │   (Reporters)        │   │   (CIS Checks)        │   │   (Database)          │
+                              │                       │   │                       │   │                       │
+                              └───────────┬───────────┘   └───────────┬───────────┘   └───────────────┬───────────┘
+                                          │                           │                           │
+                                          │ 6.1 Final Report         │ 7.1 Compliance            │ 8.1 Scan History
+                                          │ 6.2 Summary Report       │     Results               │ 8.2 Alerts Storage
+                                          │                           │                           │ 8.3 Config
+                                          ▼                           ▼                           ▼
+                              ┌───────────────────┐   ┌───────────────────┐   ┌───────────────────┐
+                              │   REPORTS        │   │   COMPLIANCE     │   │   DATABASE        │
+                              │   (CSV, TXT)     │   │   ALERTS         │   │   (SQLite)        │
+                              │                   │   │                   │   │                   │
+                              └───────────────────┘   └───────────────────┘   └───────────────────┘
+
+
+================================================================================
+                        LEVEL 1 PROCESS DESCRIPTIONS
+================================================================================
+
+┌─────────────────────────────────────────────────────────────────────────────┐
+│ PROCESS 1: USER INTERFACE                                                   │
+├─────────────────────────────────────────────────────────────────────────────┤
+│ Description: Provides CLI and Web Dashboard interfaces for user interaction │
+│                                                                             │
+│ Sub-Processes:                                                              │
+│   - 1.1 CLI Handler (cloudsec.py)                                          │
+│   - 1.2 Dashboard Handler (app.py)                                          │
+│                                                                             │
+│ Input:  User commands, cloud configurations                                 │
+│ Output: Orchestration commands                                             │
+└─────────────────────────────────────────────────────────────────────────────┘
+
+┌─────────────────────────────────────────────────────────────────────────────┐
+│ PROCESS 2: ORCHESTRATION                                                    │
+├─────────────────────────────────────────────────────────────────────────────┤
+│ Description: Coordinates the analysis pipeline, manages workflow           │
+│                                                                             │
+│ Sub-Processes:                                                              │
+│   - 2.1 Service Selection                                                   │
+│   - 2.2 Pipeline Execution                                                  │
+│   - 2.3 Result Aggregation                                                  │
+│                                                                             │
+│ Input:  User commands, configurations                                       │
+│ Output: Collection/Processing/Detection requests                           │
+└─────────────────────────────────────────────────────────────────────────────┘
+
+┌─────────────────────────────────────────────────────────────────────────────┐
+│ PROCESS 3: COLLECTION (Collectors)                                         │
+├─────────────────────────────────────────────────────────────────────────────┤
+│ Description: Gathers raw data from AWS services using boto3                │
+│                                                                             │
+│ Sub-Processes:                                                              │
+│   - 3.1 S3 Collector     → Collects S3 bucket metadata                    │
+│   - 3.2 IAM Collector    → Collects IAM user/role/policy data             │
+│   - 3.3 EC2 Collector    → Collects EC2 instance data                      │
+│   - 3.4 SG Collector     → Collects Security Group rules                  │
+│   - 3.5 CloudTrail Collector → Collects CloudTrail events                 │
+│                                                                             │
+│ Input:  AWS Credentials, Service names                                     │
+│ Output: Raw JSON data files                                                │
+└─────────────────────────────────────────────────────────────────────────────┘
+
+┌─────────────────────────────────────────────────────────────────────────────┐
+│ PROCESS 4: PROCESSING (Processors)                                         │
+├─────────────────────────────────────────────────────────────────────────────┤
+│ Description: Preprocesses raw data into security-relevant features        │
+│                                                                             │
+│ Sub-Processes:                                                              │
+│   - 4.1 S3 Processor      → Extracts S3 security features                 │
+│   - 4.2 IAM Processor     → Extracts IAM security features                 │
+│   - 4.3 EC2 Processor     → Extracts EC2 security features                 │
+│   - 4.4 SG Processor      → Extracts Security Group features               │
+│   - 4.5 CloudTrail Processor → Extracts behavior patterns                  │
+│                                                                             │
+│ Input:  Raw JSON data                                                       │
+│ Output: Feature CSV files                                                  │
+└─────────────────────────────────────────────────────────────────────────────┘
+
+┌─────────────────────────────────────────────────────────────────────────────┐
+│ PROCESS 5: DETECTION (Detectors)                                           │
+├─────────────────────────────────────────────────────────────────────────────┤
+│ Description: Analyzes features to identify security issues                 │
+│                                                                             │
+│ Sub-Processes:                                                              │
+│   - 5.1 S3 Rule Detector     → Rule-based S3 security checks              │
+│   - 5.2 IAM Rule Detector    → Rule-based IAM security checks              │
+│   - 5.3 EC2 Rule Detector    → Rule-based EC2 security checks              │
+│   - 5.4 SG Rule Detector     → Rule-based Security Group checks            │
+│   - 5.5 CloudTrail Detector  → CloudTrail event analysis                   │
+│   - 5.6 ML Anomaly Detector  → ML-based anomaly detection (S3, IAM)        │
+│                                                                             │
+│ Input:  Feature CSV files                                                  │
+│ Output: Security alerts (severity, risk_score, description)               │
+└─────────────────────────────────────────────────────────────────────────────┘
+
+┌─────────────────────────────────────────────────────────────────────────────┐
+│ PROCESS 6: REPORTING (Reporters)                                           │
+├─────────────────────────────────────────────────────────────────────────────┤
+│ Description: Generates consolidated reports from alerts                   │
+│                                                                             │
+│ Sub-Processes:                                                              │
+│   - 6.1 Final Report Generator   → Creates final_security_report.csv       │
+│   - 6.2 Summary Generator       → Creates summary_report.txt               │
+│                                                                             │
+│ Input:  Security alerts                                                     │
+│ Output: CSV and Text reports                                               │
+└─────────────────────────────────────────────────────────────────────────────┘
+
+┌─────────────────────────────────────────────────────────────────────────────┐
+│ PROCESS 7: COMPLIANCE                                                       │
+├─────────────────────────────────────────────────────────────────────────────┤
+│ Description: Performs CIS Benchmark compliance checks                     │
+│                                                                             │
+│ Sub-Processes:                                                              │
+│   - 7.1 CIS Checks → Runs CIS AWS Foundations Benchmark checks             │
+│                                                                             │
+│ Input:  Collected data, feature data                                        │
+│ Output: Compliance alerts                                                  │
+└─────────────────────────────────────────────────────────────────────────────┘
+
+┌─────────────────────────────────────────────────────────────────────────────┐
+│ PROCESS 8: STORAGE                                                          │
+├─────────────────────────────────────────────────────────────────────────────┤
+│ Description: Manages data persistence in SQLite database                   │
+│                                                                             │
+│ Sub-Processes:                                                              │
+│   - 8.1 Scan History    → Stores scan run records                          │
+│   - 8.2 Alerts Storage → Stores security alerts                            │
+│   - 8.3 Config Storage  → Stores cloud configurations                      │
+│                                                                             │
+│ Input:  Scan results, alerts, configurations                                │
+│ Output: Retrieved data for dashboard                                       │
+└─────────────────────────────────────────────────────────────────────────────┘
+
+
+================================================================================
+                        DATA FLOWS (Level 1)
+================================================================================
+
+┌─────────────────────────────────────────────────────────────────────────────┐
+│                              DATA FLOW TABLE                                │
+├──────────┬──────────────────────────────────────────────────────────────────┤
+│   ID     │  DESCRIPTION                                                      │
+├──────────┼──────────────────────────────────────────────────────────────────┤
+│   DF01   │  User Command → Orchestration (scan request)                    │
+│   DF02   │  Cloud Config → Orchestration                                   │
+│   DF03   │  Orchestration → Collection (start collectors)                  │
+│   DF04   │  AWS API → Collection (S3, IAM, EC2, SG, CloudTrail data)        │
+│   DF05   │  Collection → Raw Data Store (JSON files)                        │
+│   DF06   │  Raw Data Store → Processing (input data)                        │
+│   DF07   │  Orchestration → Processing (start processors)                  │
+│   DF08   │  Processing → Feature Store (CSV files)                         │
+│   DF09   │  Feature Store → Detection (features)                             │
+│   DF10   │  Orchestration → Detection (start detectors)                    │
+│   DF11   │  Detection → Alerts (security findings)                          │
+│   DF12   │  Alerts → Reporting (aggregate findings)                         │
+│   DF13   │  Orchestration → Compliance (run CIS checks)                     │
+│   DF14   │  Collection → Compliance (raw data input)                         │
+│   DF15   │  Compliance → Compliance Alerts                                   │
+│   DF16   │  All Alerts → Storage (persist alerts)                          │
+│   DF17   │  Reporting → Final Reports (CSV, TXT)                          │
+│   DF18   │  Storage → Dashboard (retrieve data)                             │
+│   DF19   │  Dashboard → User (visualizations, reports)                     │
+└──────────┴──────────────────────────────────────────────────────────────────┘
+
+
+================================================================================
+                        EXTERNAL ENTITIES
+================================================================================
+
+┌─────────────────────────────────────────────────────────────────────────────┐
+│  EXTERNAL ENTITY    │  DESCRIPTION                                           │
+├─────────────────────┼───────────────────────────────────────────────────────┤
+│  AWS Cloud          │  Source of cloud resource data                        │
+│                     │  (S3, IAM, EC2, VPC, CloudTrail)                      │
+├─────────────────────┼───────────────────────────────────────────────────────┤
+│  User (Admin)       │  Initiates scans, views reports, configures            │
+│                     │  cloud environments                                   │
+├─────────────────────┼───────────────────────────────────────────────────────┤
+│  External Systems   │  Receives reports for further processing              │
+│  (SIEM, Ticketing)  │  (CSV export for integration)                         │
+└─────────────────────┴───────────────────────────────────────────────────────┘
+
+
+================================================================================
+                        DATA STORES
+================================================================================
+
+┌─────────────────────────────────────────────────────────────────────────────┐
+│   DATA STORE     │  DESCRIPTION                        │  TYPE              │
+├──────────────────┼────────────────────────────────────┼────────────────────┤
+│  Raw Data        │  Collected AWS data in JSON         │  File System       │
+│                  │  (data/*.json)                     │                    │
+├──────────────────┼────────────────────────────────────┼────────────────────┤
+│  Feature Store   │  Processed features in CSV          │  File System       │
+│                  │  (processed/*.csv)                 │                    │
+├──────────────────┼────────────────────────────────────┼────────────────────┤
+│  Alerts          │  Security alerts in CSV            │  File System       │
+│                  │  (alerts/*.csv)                     │                    │
+├──────────────────┼────────────────────────────────────┼────────────────────┤
+│  Database        │  SQLite database for                │  SQLite            │
+│                  │  persistent storage                 │                    │
+│                  │  (cloud_security.db)                │                    │
+├──────────────────┼────────────────────────────────────┼────────────────────┤
+│  Reports         │  Final output reports                │  File System       │
+│                  │  (reports/*.csv, *.txt)             │                    │
+└──────────────────┴────────────────────────────────────┴────────────────────┘
+
+
+================================================================================
+                        SUMMARY
+================================================================================
+
+LEVEL 0 (Context Diagram):
+- Single process representing the entire Cloud Security Analyzer system
+- Shows system boundaries and external interactions
+- 3 external entities: AWS Cloud, User, External Systems
+
+LEVEL 1 DFD:
+- 8 main processes: User Interface, Orchestration, Collection, Processing,
+  Detection, Reporting, Compliance, Storage
+- Shows detailed data flow between components
+- 5 data stores: Raw Data, Feature Store, Alerts, Database, Reports
+
+================================================================================
+

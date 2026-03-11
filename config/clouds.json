@@ -1,0 +1,9 @@
+{
+    "clouds": [
+        {
+            "name": "Sujel",
+            "provider": "AWS",
+            "account_id": ""
+        }
+    ]
+}

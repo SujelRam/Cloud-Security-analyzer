@@ -1,0 +1,2 @@
+bucket_name,bucket_age_days,is_public,encrypted,logging_enabled,risk_score,anomaly,anomaly_label
+phase3-test-bucket-123,15,0,1,0,20,1,NORMAL

@@ -1,0 +1,9 @@
+[
+    {
+        "bucket_name": "phase3-test-bucket-123",
+        "created_on": "2026-02-14T09:21:26+00:00",
+        "public_access": false,
+        "encrypted": true,
+        "logging_enabled": false
+    }
+]

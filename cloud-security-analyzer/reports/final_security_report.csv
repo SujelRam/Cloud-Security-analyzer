@@ -1,0 +1,7 @@
+source,resource,severity,risk_score,description
+S3 Rule,phase3-test-bucket-123,LOW,20,S3 access logging disabled
+IAM Rule,Cloud-Project,MEDIUM,60,Inactive IAM user detected
+IAM Rule,cloud-security-analyzer,MEDIUM,60,Inactive IAM user detected
+S3 ML,phase3-test-bucket-123,LOW,20,NORMAL
+IAM ML,Cloud-Project,LOW,20,NORMAL
+IAM ML,cloud-security-analyzer,LOW,20,NORMAL

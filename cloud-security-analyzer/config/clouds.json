@@ -1,0 +1,19 @@
+{
+    "clouds": [
+        {
+            "name": "Sujel",
+            "provider": "AWS",
+            "account_id": ""
+        },
+        {
+            "name": "Sujel",
+            "provider": "AWS",
+            "account_id": ""
+        },
+        {
+            "name": "Sujel Ram",
+            "provider": "AWS",
+            "account_id": "447925735040"
+        }
+    ]
+}

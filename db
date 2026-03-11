@@ -1,0 +1,325 @@
+--- TABLE 1: clouds ---
+Purpose: Store cloud environment configurations
+
+Columns:
+    +-------------------+-------------+----------+--------------------------+
+    | Column Name       | Data Type   | Nullable | Description              |
+    +-------------------+-------------+----------+--------------------------+
+    | id                | INTEGER     | NO       | Primary key, auto-incr  |
+    | name              | VARCHAR(100)| NO       | Cloud environment name  |
+    | provider          | VARCHAR(50) | NO       | Cloud provider (AWS)    |
+    | account_id        | VARCHAR(20) | YES      | Cloud account ID        |
+    | region            | VARCHAR(20) | YES      | Default region          |
+    | created_at        | DATETIME    | NO       | Record creation time   |
+    | updated_at        | DATETIME    | NO       | Last update time       |
+    +-------------------+-------------+----------+--------------------------+
+
+
+--- TABLE 2: scan_runs ---
+Purpose: Track security scan executions
+
+Columns:
+    +-------------------+-------------+----------+--------------------------+
+    | Column Name       | Data Type   | Nullable | Description              |
+    +-------------------+-------------+----------+--------------------------+
+    | id                | INTEGER     | NO       | Primary key, auto-incr  |
+    | cloud_id          | INTEGER     | NO       | FK -> clouds(id)        |
+    | scan_type         | VARCHAR(50) | NO       | Type: full, partial      |
+    | status            | VARCHAR(20) | NO       | pending, running,        |
+    |                   |             |          | completed, failed       |
+    | started_at        | DATETIME    | NO       | Scan start time         |
+    | completed_at      | DATETIME    | YES      | Scan completion time    |
+    | services_scanned  | TEXT        | YES      | Comma-separated list    |
+    | total_findings    | INTEGER     | YES      | Total alerts found      |
+    | risk_score        | DECIMAL(5,2)| YES      | Overall risk score      |
+    +-------------------+-------------+----------+--------------------------+
+
+Constraints:
+    - FK constraint on cloud_id
+    - CHECK(status IN ('pending', 'running', 'completed', 'failed'))
+
+
+--- TABLE 3: s3_buckets ---
+Purpose: Store collected S3 bucket data
+
+Columns:
+    +-------------------+-------------+----------+--------------------------+
+    | Column Name       | Data Type   | Nullable | Description              |
+    +-------------------+-------------+----------+--------------------------+
+    | id                | INTEGER     | NO       | Primary key, auto-incr  |
+    | scan_run_id       | INTEGER     | NO       | FK -> scan_runs(id)      |
+    | bucket_name       | VARCHAR(255)| NO       | S3 bucket name          |
+    | region            | VARCHAR(20) | YES      | Bucket region            |
+    | created_on        | DATETIME    | YES      | Bucket creation date    |
+    | public_access     | BOOLEAN     | NO       | Public access enabled   |
+    | encrypted         | BOOLEAN     | NO       | Server-side encryption  |
+    | logging_enabled   | BOOLEAN     | NO       | Access logging enabled  |
+    | version_enabled   | BOOLEAN     | NO       | Versioning enabled      |
+    | tags              | JSON        | YES      | Bucket tags              |
+    +-------------------+-------------+----------+--------------------------+
+
+Constraints:
+    - FK constraint on scan_run_id
+    - UNIQUE(scan_run_id, bucket_name)
+
+
+--- TABLE 4: iam_users ---
+Purpose: Store collected IAM user data
+
+Columns:
+    +-------------------+-------------+----------+--------------------------+
+    | Column Name       | Data Type   | Nullable | Description              |
+    +-------------------+-------------+----------+--------------------------+
+    | id                | INTEGER     | NO       | Primary key, auto-incr  |
+    | scan_run_id       | INTEGER     | NO       | FK -> scan_runs(id)      |
+    | username          | VARCHAR(100)| NO       | IAM username             |
+    | user_arn          | VARCHAR(255)| NO       | IAM user ARN            |
+    | account_id        | VARCHAR(20) | NO       | AWS account ID          |
+    | password_last_used| DATETIME    | YES      | Last password use       |
+    | password_enabled  | BOOLEAN     | NO       | Password enabled        |
+    | mfa_enabled       | BOOLEAN     | NO       | MFA enabled             |
+    | groups            | JSON        | YES      | Member of groups        |
+    | policies          | JSON        | YES      | Attached policies       |
+    | created_on        | DATETIME    | YES      | User creation date      |
+    +-------------------+-------------+----------+--------------------------+
+
+Constraints:
+    - FK constraint on scan_run_id
+    - UNIQUE(scan_run_id, username)
+
+
+--- TABLE 5: ec2_instances ---
+Purpose: Store collected EC2 instance data
+
+Columns:
+    +-------------------+-------------+----------+--------------------------+
+    | Column Name       | Data Type   | Nullable | Description              |
+    +-------------------+-------------+----------+--------------------------+
+    | id                | INTEGER     | NO       | Primary key, auto-incr  |
+    | scan_run_id       | INTEGER     | NO       | FK -> scan_runs(id)      |
+    | instance_id       | VARCHAR(20) | NO       | EC2 instance ID         |
+    | instance_type     | VARCHAR(20) | NO       | Instance type           |
+    | state             | VARCHAR(20) | NO       | Instance state          |
+    | vpc_id            | VARCHAR(20) | YES      | VPC ID                  |
+    | subnet_id         | VARCHAR(20) | YES      | Subnet ID               |
+    | private_ip        | VARCHAR(15) | YES      | Private IP address      |
+    | public_ip         | VARCHAR(15) | YES      | Public IP address       |
+    | iam_role          | VARCHAR(100)| YES      | Attached IAM role      |
+    | security_groups   | JSON        | YES      | Security group IDs      |
+    | tags              | JSON        | YES      | Instance tags           |
+    | launched_at       | DATETIME    | YES      | Instance launch time    |
+    +-------------------+-------------+----------+--------------------------+
+
+Constraints:
+    - FK constraint on scan_run_id
+    - UNIQUE(scan_run_id, instance_id)
+
+
+--- TABLE 6: security_groups ---
+Purpose: Store Security Group rules
+
+Columns:
+    +-------------------+-------------+----------+--------------------------+
+    | Column Name       | Data Type   | Nullable | Description              |
+    +-------------------+-------------+----------+--------------------------+
+    | id                | INTEGER     | NO       | Primary key, auto-incr  |
+    | scan_run_id       | INTEGER     | NO       | FK -> scan_runs(id)      |
+    | group_id          | VARCHAR(20) | NO       | Security group ID       |
+    | group_name        | VARCHAR(100)| NO       | Security group name     |
+    | vpc_id            | VARCHAR(20) | YES      | VPC ID                  |
+    | description       | TEXT        | YES      | Group description       |
+    | inbound_rules     | JSON        | YES      | Inbound rules array     |
+    | outbound_rules    | JSON        | YES      | Outbound rules array    |
+    +-------------------+-------------+----------+--------------------------+
+
+Constraints:
+    - FK constraint on scan_run_id
+    - UNIQUE(scan_run_id, group_id)
+
+
+--- TABLE 7: cloudtrail_events ---
+Purpose: Store CloudTrail event data
+
+Columns:
+    +-------------------+-------------+----------+--------------------------+
+    | Column Name       | Data Type   | Nullable | Description              |
+    +-------------------+-------------+----------+--------------------------+
+    | id                | INTEGER     | NO       | Primary key, auto-incr  |
+    | scan_run_id       | INTEGER     | NO       | FK -> scan_runs(id)      |
+    | event_time        | DATETIME    | NO       | Event timestamp         |
+    | event_name        | VARCHAR(100)| NO       | CloudTrail event name    |
+    | event_source      | VARCHAR(100)| NO       | AWS service source      |
+    | user_identity     | VARCHAR(255)| NO       | IAM user/role ARN       |
+    | source_ip         | VARCHAR(45) | YES      | Source IP address       |
+    | user_agent        | VARCHAR(255)| YES      | User agent string       |
+    | event_id          | VARCHAR(50) | NO       | Unique event ID         |
+    | aws_region        | VARCHAR(20) | YES      | AWS region              |
+    | request_parameters| JSON        | YES      | API request parameters  |
+    | response_elements| JSON        | YES      | API response elements   |
+    +-------------------+-------------+----------+--------------------------+
+
+Constraints:
+    - FK constraint on scan_run_id
+    - INDEX on (scan_run_id, event_time)
+
+
+--- TABLE 8: alerts ---
+Purpose: Store security alerts and findings
+
+Columns:
+    +-------------------+-------------+----------+--------------------------+
+    | Column Name       | Data Type   | Nullable | Description              |
+    +-------------------+-------------+----------+--------------------------+
+    | id                | INTEGER     | NO       | Primary key, auto-incr  |
+    | scan_run_id       | INTEGER     | NO       | FK -> scan_runs(id)      |
+    | service           | VARCHAR(50) | NO       | Service: IAM, S3, EC2   |
+    | source            | VARCHAR(20) | NO       | Detection: Rule, ML      |
+    | rule_name         | VARCHAR(100)| NO       | Rule or model name      |
+    | severity          | VARCHAR(10) | NO       | HIGH, MEDIUM, LOW       |
+    | resource_type     | VARCHAR(50) | YES      | Type: bucket, user, etc. |
+    | resource_id       | VARCHAR(255)| NO       | Resource identifier     |
+    | risk_score        | DECIMAL(5,2)| NO       | Score 0-100             |
+    | description       | TEXT        | NO       | Finding description     |
+    | recommendation    | TEXT        | YES      | Remediation steps       |
+    | detected_at       | DATETIME    | NO       | Detection timestamp     |
+    | status            | VARCHAR(20) | NO       | open, acknowledged,     |
+    |                   |             |          | remediated, false_pos   |
+    +-------------------+-------------+----------+--------------------------+
+
+Constraints:
+    - FK constraint on scan_run_id
+    - CHECK(severity IN ('HIGH', 'MEDIUM', 'LOW'))
+    - CHECK(source IN ('Rule', 'ML'))
+    - CHECK(status IN ('open', 'acknowledged', 'remediated', 'false_positive'))
+    - INDEX on (scan_run_id, severity)
+    - INDEX on (service, severity)
+
+
+--- TABLE 9: ml_models ---
+Purpose: Store ML model information
+
+Columns:
+    +-------------------+-------------+----------+--------------------------+
+    | Column Name       | Data Type   | Nullable | Description              |
+    +-------------------+-------------+----------+--------------------------+
+    | id                | INTEGER     | NO       | Primary key, auto-incr  |
+    | model_name        | VARCHAR(100)| NO       | Model identifier        |
+    | service           | VARCHAR(50) | NO       | Target service          |
+    | model_type        | VARCHAR(50) | NO       | Algorithm type          |
+    | version           | VARCHAR(20) | NO       | Model version           |
+    | threshold         | DECIMAL(5,2)| YES      | Anomaly threshold       |
+    | trained_at        | DATETIME    | YES      | Training timestamp      |
+    | accuracy          | DECIMAL(5,4)| YES      | Model accuracy          |
+    | features          | JSON        | YES      | Feature list used       |
+    | is_active         | BOOLEAN     | NO       | Currently in use        |
+    +-------------------+-------------+----------+--------------------------+
+
+Constraints:
+    - UNIQUE(model_name, version)
+
+
+--- TABLE 10: compliance_checks ---
+Purpose: Store CIS compliance check results
+
+Columns:
+    +-------------------+-------------+----------+--------------------------+
+    | Column Name       | Data Type   | Nullable | Description              |
+    +-------------------+-------------+----------+--------------------------+
+    | id                | INTEGER     | NO       | Primary key, auto-incr  |
+    | scan_run_id       | INTEGER     | NO       | FK -> scan_runs(id)      |
+    | framework         | VARCHAR(50) | NO       | Compliance framework    |
+    | benchmark_id      | VARCHAR(20) | NO       | CIS benchmark ID        |
+    | check_name        | VARCHAR(200)| NO       | Check description       |
+    | category          | VARCHAR(50) | NO       | Check category          |
+    | severity          | VARCHAR(10) | NO       | HIGH, MEDIUM, LOW       |
+    | resource_id       | VARCHAR(255)| YES      | Affected resource       |
+    | status            | VARCHAR(20) | NO       | pass, fail, not_applic  |
+    | description       | TEXT        | YES      | Check details           |
+    | remediation       | TEXT        | YES      | Remediation steps       |
+    +-------------------+-------------+----------+--------------------------+
+
+Constraints:
+    - FK constraint on scan_run_id
+    - CHECK(status IN ('pass', 'fail', 'not_applicable'))
+    - INDEX on (scan_run_id, benchmark_id)
+
+
+--- TABLE 11: users ---
+Purpose: Store dashboard users (optional, for authentication)
+
+Columns:
+    +-------------------+-------------+----------+--------------------------+
+    | Column Name       | Data Type   | Nullable | Description              |
+    +-------------------+-------------+----------+--------------------------+
+    | id                | INTEGER     | NO       | Primary key, auto-incr  |
+    | username          | VARCHAR(50) | NO       | Username                 |
+    | email             | VARCHAR(100)| NO       | Email address            |
+    | password_hash     | VARCHAR(255)| NO       | Hashed password          |
+    | role              | VARCHAR(20) | NO       | admin, analyst, viewer   |
+    | is_active         | BOOLEAN     | NO       | Account active status   |
+    | created_at        | DATETIME    | NO       | Registration time       |
+    | last_login        | DATETIME    | YES      | Last login timestamp    |
+    +-------------------+-------------+----------+--------------------------+
+
+Constraints:
+    - UNIQUE(username)
+    - UNIQUE(email)
+    - CHECK(role IN ('admin', 'analyst', 'viewer'))
+
+
+--- TABLE 12: audit_logs ---
+Purpose: Track user actions in the system
+
+Columns:
+    +-------------------+-------------+----------+--------------------------+
+    | Column Name       | Data Type   | Nullable | Description              |
+    +-------------------+-------------+----------+--------------------------+
+    | id                | INTEGER     | NO       | Primary key, auto-incr  |
+    | user_id           | INTEGER     | YES      | FK -> users(id)          |
+    | action            | VARCHAR(100)| NO       | Action performed         |
+    | resource_type     | VARCHAR(50) | YES      | Affected resource type   |
+    | resource_id       | VARCHAR(255)| YES      | Affected resource ID     |
+    | details           | JSON        | YES      | Action details          |
+    | ip_address        | VARCHAR(45) | YES      | User IP address          |
+    | timestamp         | DATETIME    | NO       | Action timestamp         |
+    +-------------------+-------------+----------+--------------------------+
+
+Constraints:
+    - FK constraint on user_id
+    - INDEX on (timestamp, user_id)
+
+
+================================================================================
+                        ENTITY RELATIONSHIP DIAGRAM
+================================================================================
+
+                    ┌─────────────┐
+                    │    clouds   │
+                    └──────┬──────┘
+                           │ 1:N
+                           ▼
+                    ┌─────────────┐
+                    │  scan_runs  │
+                    └──────┬──────┘
+                           │ 1:N
+          ┌────────────────┼────────────────┐
+          │                │                │
+          ▼                ▼                ▼
+   ┌─────────────┐ ┌─────────────┐ ┌─────────────┐
+   │  s3_buckets │ │  iam_users  │ │ec2_instances│
+   └─────────────┘ └─────────────┘ └─────────────┘
+          │                │                │
+          └────────────────┼────────────────┘
+                           │ 1:N
+                           ▼
+                    ┌─────────────┐
+                    │   alerts    │
+                    └─────────────┘
+
+   ┌─────────────┐     ┌─────────────┐     ┌─────────────┐
+   │security_grps│     │cloudtrail_ │     │compliance_  │
+   │             │     │  events    │     │  checks     │
+   └─────────────┘     └─────────────┘     └─────────────┘
+
+
+

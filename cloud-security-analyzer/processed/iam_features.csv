@@ -1,0 +1,3 @@
+username,user_age_days,num_policies,inactive,over_privileged,max_access_key_age,risk_score
+Cloud-Project,24,1,1,0,0,30
+cloud-security-analyzer,24,2,1,0,24,30

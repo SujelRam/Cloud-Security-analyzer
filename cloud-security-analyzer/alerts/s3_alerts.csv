@@ -1,0 +1,2 @@
+resource,severity,issue
+phase3-test-bucket-123,LOW,S3 access logging disabled
